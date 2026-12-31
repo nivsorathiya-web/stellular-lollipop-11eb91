@@ -14,7 +14,7 @@
     </script>
 <title>Timetable</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Timetable">
 <meta name="application-name" content="Timetable">
 <meta name="theme-color" content="#0a4f9e">
@@ -51,7 +51,7 @@ b,strong{font-weight:650}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* Sky */
-.hero{position:relative;color:#fff;background:linear-gradient(var(--s1,#0a4f9e),var(--s2,#1f7fcf) 45%,var(--s3,#9ad6f2) 75%);overflow:hidden;padding-top:env(safe-area-inset-top,0px);isolation:isolate}
+.hero{position:relative;color:#fff;background:linear-gradient(var(--s1,#0a4f9e) var(--edge,0px),var(--s2,#1f7fcf) 45%,var(--s3,#9ad6f2) 75%);overflow:hidden;padding-top:env(safe-area-inset-top,0px);isolation:isolate}
 .dark-mode .hero::before{content:'';position:absolute;inset:0;background:#04121a;opacity:.42;z-index:-1}
 .stars{position:absolute;inset:0 0 auto;width:100%;height:330px;z-index:-1;stroke:none;fill:#fff}
 .bar{display:flex;align-items:center;gap:10px;padding:16px max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
@@ -88,7 +88,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 
 /* Day */
 .day{position:relative;background:var(--ground);border-radius:28px 28px 0 0;margin-top:-28px;padding:16px 16px calc(32px + env(safe-area-inset-bottom,0px));max-width:760px;margin-inline:auto}
-#day-nav-bar{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--ground);padding:8px 0;margin-bottom:14px}
+#day-nav-bar{position:sticky;top:var(--edge,0px);z-index:5;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:var(--ground);padding:8px 0;margin-bottom:14px}
 .day-chip{position:relative;height:60px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-weight:600;font-size:15px;color:var(--soft)}
 .day-chip i{display:flex;gap:2px;height:5px}
 .day-chip i u{width:5px;height:5px;border-radius:50%;background:var(--c)}
@@ -127,8 +127,6 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .saturday p{color:#d3e5e4}.saturday b{color:var(--sun)}
 .query{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;width:100%;min-height:56px;align-items:center;margin-top:24px;padding:14px 4px 0;border-top:1px solid var(--line);text-align:left;font-size:15px}
 .query span{color:var(--ai-ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.notice{align-items:center;gap:12px;background:var(--elective);color:var(--elective-ink);border-radius:18px;padding:12px 16px;margin-bottom:8px;font-size:15px}
-.notice p{flex:1}.notice button{min-height:44px;font-weight:650;padding:0 8px;text-decoration:underline}
 
 /* Sheets */
 .modal-overlay{position:fixed;inset:0;z-index:20;background:#04121ab3;display:none;align-items:flex-end;justify-content:center}
@@ -154,7 +152,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .primary:disabled{background:var(--field);color:var(--soft);cursor:not-allowed}
 
 /* Sign in, electives, welcome */
-.gate,#welcome-anim-overlay{position:fixed;inset:0;z-index:30;background:linear-gradient(var(--s1),var(--s2) 50%,var(--s3));display:flex;align-items:flex-end;justify-content:center}
+.gate,#welcome-anim-overlay{position:fixed;inset:0;z-index:30;background:linear-gradient(var(--s1) var(--edge,0px),var(--s2) 50%,var(--s3));display:flex;align-items:flex-end;justify-content:center}
 .gate::before{content:'';position:absolute;top:9vh;left:50%;width:min(56vw,240px);aspect-ratio:1;border-radius:50%;transform:translateX(-50%);background:var(--sun);box-shadow:0 0 0 34px #ffd25733,0 0 0 76px #ffd2571f}
 .gate-card{position:relative;background:var(--ground);width:100%;max-width:520px;max-height:94%;overflow-y:auto;border-radius:32px 32px 0 0;padding:28px 20px calc(24px + env(safe-area-inset-bottom,0px));display:grid;gap:12px}
 .gate-card h2{font-size:32px}.gate-card p{color:var(--soft)}
@@ -196,6 +194,17 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .bar{padding-left:max(16px,env(safe-area-inset-left,0px))}.now{padding-left:max(16px,env(safe-area-inset-left,0px))}
 .day{padding:12px max(16px,env(safe-area-inset-right,0px)) 24px 20px}.day-head h2{font-size:32px}.tile h3{font-size:18px}}
 #my-name{width:100%;height:48px;margin-top:6px;border-radius:14px;border:2px solid var(--line);background:var(--ground);padding:0 14px;font-size:17px;font-weight:600}
+
+/* iPhone Home Screen app. iOS 26 blurs the page's top edge unless a fixed, opaque, full-width box over 10px tall sits there;
+   it then paints the status bar in that box's background-color. So keep this a plain colour, above everything else. */
+.ios-app{--edge:max(12px,env(safe-area-inset-top,0px));overscroll-behavior-y:none}
+#top-edge{display:none}
+.ios-app .gate::before{top:max(9vh,calc(84px + var(--edge)))} /* keeps the sun's glow whole */
+.ios-app #top-edge:not([hidden]){display:block;position:fixed;top:0;left:0;right:0;height:var(--edge);z-index:50;pointer-events:none;background-color:var(--s1)}
+.ios-app.dark-mode #top-edge{background-color:color-mix(in srgb,#04121a 42%,var(--s1))}
+.ios-app:has(.modal-overlay.active) #top-edge{background-color:color-mix(in srgb,#04121a 70%,var(--s1))}
+.ios-app.dark-mode:has(.modal-overlay.active) #top-edge{background-color:color-mix(in srgb,#04121a 82.6%,var(--s1))}
+.ios-app:has(.gate:not(.hidden),#welcome-anim-overlay:not(.hidden)) #top-edge{background-color:var(--s1)}
 </style>
 </head>
 <body>
@@ -243,6 +252,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
   <select id="group-select" onchange="updateAppUI()"></select>
 </div>
 
+<div id="top-edge" aria-hidden="true" hidden></div>
 <div class="app">
   <header class="hero" id="hero">
     <svg class="stars" id="sky-stars" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
@@ -285,10 +295,6 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
   </header>
 
   <main class="day">
-    <div id="whatsapp-notice" class="notice" style="display:none"><p><b>On iPhone in WhatsApp?</b> Open this page in Safari, tap Share, then "Add to Home Screen".</p></div>
-    <div id="ios-install-banner" class="notice" style="display:none"><p><b>Keep it on your iPhone.</b> Tap Share, then "Add to Home Screen".</p><button aria-label="Dismiss" onclick="this.parentNode.style.display='none'">Close</button></div>
-    <div id="android-install-banner" class="notice" style="display:none"><p><b>Keep it on your phone.</b> Add the timetable to your Home Screen.</p><button id="btn-android-install" onclick="triggerAndroidPWAInstall()">Install</button></div>
-
     <nav id="day-nav-bar" aria-label="Day"></nav>
     <div class="day-head">
       <h2 id="day-title"></h2>
@@ -1715,6 +1721,9 @@ const tint = c => `--c:var(--${kind(c)},var(--cdc));--k:var(--${kind(c)}-ink,var
 const minutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 const sentence = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 const isNight = () => minutes() < 360 || minutes() >= 1140;
+if (navigator.standalone) document.documentElement.classList.add('ios-app'); // true only in an iPhone or iPad Home Screen app
+// No install strips. The app still holds back Chrome's own install bar.
+checkIOSInstall = checkWebView = () => {};
 const START = SLOTS[0].start, END = SLOTS[SLOTS.length - 1].end;
 
 // A day's rows in order, labs joined across their slots
@@ -1819,6 +1828,7 @@ function paintSky(m, grey) {
     if (k === 1) top = col;
   }
   document.querySelector('meta[name=theme-color]').content = top;
+  $('top-edge').hidden = false; // only now, so iOS never picks up a colour from the wrong time of day
 }
 const at = m => { const a = Math.PI * (1 - (m - START) / (END - START)); return [200 + 168 * Math.cos(a), 192 - 168 * Math.sin(a)]; };
 const arc = (m, n) => `M${at(m)}A168 168 0 0 1 ${at(n)}`;
