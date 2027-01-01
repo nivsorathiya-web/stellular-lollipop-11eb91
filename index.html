@@ -714,6 +714,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
         let deferredAndroidPrompt = null;
         let loggedInStudent = null;
         let studentElectives = [];
+        let studentMinor = null; // "yes", "no", or null until the student answers
 
         // Extract student first name cleanly
         function getFirstName(fullName) {
@@ -831,6 +832,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
         // ── Electives: chosen by the student, saved on this device per roll number ──
         let pickerStudent = null;
         let pickerIsFirstLogin = false;
+        let pickerMinorOnly = false;
 
         function electivesStorageKey(student) {
             return `csbs_sem${SEMESTER}_electives_${student.roll}`;
@@ -847,22 +849,71 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
             return valid ? saved : [];
         }
 
-        // Opens the timetable, asking for electives first when none are saved
+        // ── Minor: the sheets hold a slot for it, but not every student takes one ──
+        const ASKS_MINOR = Object.values(schedules).some(groups => Object.values(groups).some(days =>
+            Object.values(days).some(day => Object.values(day).some(cell => cell.type === "minor"))));
+
+        function minorStorageKey(student) {
+            return `csbs_sem${SEMESTER}_minor_${student.roll}`;
+        }
+
+        // "yes" or "no" as saved by the student, or null when not answered yet
+        function loadMinor(student) {
+            const saved = localStorage.getItem(minorStorageKey(student));
+            return ["yes", "no"].includes(saved) ? saved : null;
+        }
+
+        function hasAllChoices(student) {
+            return loadElectives(student).length > 0 && (!ASKS_MINOR || loadMinor(student) !== null);
+        }
+
+        // Opens the timetable, asking first for any choice that is not saved yet
         function openStudent(student, isFirstTimeLogin) {
-            if (loadElectives(student).length) {
+            if (hasAllChoices(student)) {
                 applyStudentProfile(student, isFirstTimeLogin);
             } else {
                 showElectivePicker(student, isFirstTimeLogin);
             }
         }
 
+        // Adds one radio row to the picker and returns its two text lines
+        function addPickerOption(group, radioName, value, checked) {
+            const row = document.createElement("label");
+            row.className = "elective-option";
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = radioName;
+            radio.value = value;
+            radio.checked = checked;
+            radio.addEventListener("change", updateElectivePicker);
+            const text = document.createElement("span");
+            const name = document.createElement("span");
+            name.className = "elective-name";
+            const note = document.createElement("span");
+            note.className = "elective-note";
+            text.append(name, note);
+            row.append(radio, text);
+            group.appendChild(row);
+            return { name, note };
+        }
+
         function showElectivePicker(student, isFirstTimeLogin) {
             pickerStudent = student;
             pickerIsFirstLogin = isFirstTimeLogin;
             const chosen = loadElectives(student);
+            const complete = hasAllChoices(student);
+            // Students who saved their electives before the minor question was added are asked only that
+            pickerMinorOnly = chosen.length > 0 && !complete;
+            const title = document.getElementById("elective-title");
+            const intro = title.nextElementSibling;
+            title.dataset.text ||= title.textContent;
+            intro.dataset.text ||= intro.textContent;
+            title.innerText = pickerMinorOnly ? "One more question" : title.dataset.text;
+            intro.innerText = pickerMinorOnly ? "Your electives are saved. You can change your answer later from your profile." : intro.dataset.text;
+            if (ASKS_MINOR) document.getElementById("elective-save-btn").innerText = "Save";
             const list = document.getElementById("elective-options");
             list.innerHTML = "";
-            for (const set of ELECTIVE_SETS) {
+            for (const set of pickerMinorOnly ? [] : ELECTIVE_SETS) {
                 const group = document.createElement("fieldset");
                 group.className = "elective-set";
                 const legend = document.createElement("legend");
@@ -871,52 +922,61 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
                 group.appendChild(legend);
                 for (const [key, elective] of Object.entries(electives)) {
                     if (elective.set !== set) continue;
-                    const row = document.createElement("label");
-                    row.className = "elective-option";
-                    const radio = document.createElement("input");
-                    radio.type = "radio";
-                    radio.name = `elective-set-${set}`;
-                    radio.value = key;
-                    radio.checked = chosen.includes(key);
-                    radio.addEventListener("change", updateElectivePicker);
-                    const text = document.createElement("span");
-                    const name = document.createElement("span");
-                    name.className = "elective-name";
+                    const { name, note } = addPickerOption(group, `elective-set-${set}`, key, chosen.includes(key));
                     name.innerText = elective.name;
-                    const note = document.createElement("span");
-                    note.className = "elective-note";
                     note.innerText = `${key} · ${profFullNames[elective.sessions[0].prof]}`;
-                    text.append(name, note);
-                    row.append(radio, text);
-                    group.appendChild(row);
                 }
                 list.appendChild(group);
             }
-            document.getElementById("elective-back-btn").innerText = chosen.length ? "Cancel" : "Use a different roll number";
+            if (ASKS_MINOR) {
+                const group = document.createElement("fieldset");
+                group.className = "elective-set";
+                const legend = document.createElement("legend");
+                legend.className = "login-input-label";
+                legend.innerText = "Do you take a minor?";
+                group.appendChild(legend);
+                const saved = loadMinor(student);
+                const yes = addPickerOption(group, "minor-choice", "yes", saved === "yes");
+                yes.name.innerText = "Yes, I take a minor";
+                yes.note.innerText = "Shows the 8:00 AM minor class";
+                const no = addPickerOption(group, "minor-choice", "no", saved === "no");
+                no.name.innerText = "No minor";
+                no.note.innerText = "Leaves it out of your timetable";
+                list.appendChild(group);
+            }
+            document.getElementById("elective-back-btn").innerText = complete ? "Cancel" : "Use a different roll number";
             updateElectivePicker();
             document.getElementById("elective-modal").classList.remove("hidden");
         }
 
         function pickedElectives() {
-            return [...document.querySelectorAll("#elective-options input:checked")].map(box => box.value);
+            return [...document.querySelectorAll('#elective-options input[name^="elective-set-"]:checked')].map(box => box.value);
+        }
+
+        function pickedMinor() {
+            return document.querySelector('#elective-options input[name="minor-choice"]:checked')?.value;
+        }
+
+        function pickerIsComplete() {
+            return (pickerMinorOnly || pickedElectives().length === ELECTIVE_SETS.length) && (!ASKS_MINOR || !!pickedMinor());
         }
 
         function updateElectivePicker() {
-            document.getElementById("elective-save-btn").disabled = pickedElectives().length !== ELECTIVE_SETS.length;
+            document.getElementById("elective-save-btn").disabled = !pickerIsComplete();
         }
 
         function saveElectivesAction() {
-            const picked = pickedElectives();
-            if (picked.length !== ELECTIVE_SETS.length) return;
-            localStorage.setItem(electivesStorageKey(pickerStudent), JSON.stringify(picked));
+            if (!pickerIsComplete()) return;
+            if (!pickerMinorOnly) localStorage.setItem(electivesStorageKey(pickerStudent), JSON.stringify(pickedElectives()));
+            if (ASKS_MINOR) localStorage.setItem(minorStorageKey(pickerStudent), pickedMinor());
             document.getElementById("elective-modal").classList.add("hidden");
             applyStudentProfile(pickerStudent, pickerIsFirstLogin);
         }
 
-        // Cancel a change, or go back to the roll number when nothing is saved yet
+        // Cancel a change, or go back to the roll number when a choice is still missing
         function leaveElectivePicker() {
             document.getElementById("elective-modal").classList.add("hidden");
-            if (!loadElectives(pickerStudent).length) {
+            if (!hasAllChoices(pickerStudent)) {
                 localStorage.removeItem("csbs_user_roll");
                 showLoginModal();
             }
@@ -931,6 +991,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
         function applyStudentProfile(student, isFirstTimeLogin) {
             loggedInStudent = student;
             studentElectives = loadElectives(student);
+            studentMinor = loadMinor(student);
             const electiveText = studentElectives.map(key => electives[key].name).join(" · ");
 
             // Set hidden selects for internal timetable engine
@@ -991,6 +1052,10 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
                     <span class="detail-label">Chosen Elective Subjects</span>
                     <span class="detail-value">${studentElectives.map(key => electives[key].name).join("<br>")}</span>
                 </div>
+                ${ASKS_MINOR ? `<div class="detail-card">
+                    <span class="detail-label">Minor</span>
+                    <span class="detail-value">${studentMinor === "yes" ? "Yes" : "No minor"}</span>
+                </div>` : ""}
                 <div class="dark-toggle-row" onclick="toggleDarkMode()">
                     <div style="display: flex; flex-direction: column; gap: 0.15rem;">
                         <span style="font-size: 0.88rem; font-weight: 700;" class="dark-toggle-title">Theme Mode</span>
@@ -1000,7 +1065,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
                         <div class="theme-switch-thumb" id="theme-switch-thumb">☀️</div>
                     </div>
                 </div>
-                <button class="switch-account-btn change-electives-btn" onclick="changeElectivesAction()">Change Electives</button>
+                <button class="switch-account-btn change-electives-btn" onclick="changeElectivesAction()">Change Electives${ASKS_MINOR ? " or Minor" : ""}</button>
                 <button class="switch-account-btn" onclick="switchAccountAction()">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
                     Switch Profile / Login Different Roll No
@@ -1135,11 +1200,11 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
             return key ? daySched[key] : null;
         }
 
-        // A day's classes for one group, with the student's electives added
+        // A day's classes for one group, with the student's electives added and the minor left out for those without one
         function getDaySchedule(division, group, day, chosen) {
             const core = schedules["div" + division][group][day];
             if (!core) return null;
-            const merged = { ...core };
+            const merged = Object.fromEntries(Object.entries(core).filter(([, cell]) => cell.type !== "minor" || studentMinor !== "no"));
             for (const key of chosen) {
                 for (const x of electives[key].sessions) {
                     if (x.day !== day) continue;
@@ -1367,7 +1432,11 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
             const nextLine = nextClassMatch ? `Next class starts at ${nextStart}.` : "No more lectures today.";
 
             // 1. Check if before first class
-            if (currentMinutes < 480) {
+            const firstClass = SLOTS.find(range => {
+                const cell = range.breakType ? null : getCell(daySched, range.slot);
+                return cell && !isLunchCell(cell);
+            });
+            if (currentMinutes < (firstClass ? firstClass.start : 480)) {
                 headline.innerHTML = nextClassMatch ? `🌅 Morning — Classes Start at ${nextStart}` : "🌅 Morning — No Classes Today";
                 subtext.innerText = nextClassMatch ? `First lecture for Div ${division} (${group}): ${nextTitle} at ${nextStart}.` : `No lectures scheduled for Div ${division} (${group}) today.`;
                 return;
