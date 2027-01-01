@@ -159,9 +159,9 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 #attendance-list li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 16px;border-radius:20px;background:var(--c);color:var(--k)}
 #attendance-list li b{display:block;font-size:17px;line-height:1.25;margin-bottom:3px}#attendance-list li span{display:block;font-size:14px}
 #attendance-list li p{flex:none;text-align:right;font-size:13px;line-height:1.2}#attendance-list strong{display:block;font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-#attendance-list .ask{font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--ink);margin:0;display:flex;align-items:center;justify-content:space-between;gap:12px}
-#attendance-list .ask picture{flex:none}#attendance-list .ask{text-wrap:balance}
-#attendance-list .ask img{display:block;width:76px;height:84px;margin:-6px 8px -6px 0}
+.ask{font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--ink);margin:0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ask{text-wrap:balance}.ask img.ready{opacity:1}
+.ask img{flex:none;display:block;opacity:0;transition:opacity .25s;width:76px;height:84px;margin:-6px 8px -6px 0}
 #attendance-list .basis{font-size:14px;color:var(--soft)}
 @media(max-width:400px){.bar{gap:8px}}@media(max-width:374px){.brand span{display:none}}@media(max-width:350px){.bar{gap:5px;padding-inline:12px}.brand h1{font-size:17px}}
 
@@ -371,6 +371,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
   <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="attendance-title">
     <div class="sheet-header"><div><h2 id="attendance-title">80% attendance</h2><span>Keep at least 80% in each subject</span></div>
       <button class="sheet-close-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <h3 class="ask">How many classes can you skip? <img id="skip-cat" width="76" height="84" alt="😎"></h3>
     <div id="attendance-list"></div>
   </div>
 </div>
@@ -2267,15 +2268,32 @@ function termClasses() {
   return [...subjects.values()].map(s => ({ ...s, attend: Math.ceil(s.total * KEEP / 100), miss: s.total - Math.ceil(s.total * KEEP / 100) }))
     .sort((a, b) => !!a.cell.isLab - !!b.cell.isLab || subjectOf(a.cell).localeCompare(subjectOf(b.cell)));
 }
+// The cat is fetched once, when the app is open and idle, and the same picture stays in the page.
+// So it is ready before the first opening and never loads or restarts again. It fades in if it is late.
+const cat = $('skip-cat');
+function loadCat() {
+  if (cat.src && !(cat.complete && !cat.naturalWidth)) return; // loaded or on its way; a failed one is tried again
+  cat.src = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'scuba-cat-still.webp' : 'scuba-cat.webp';
+}
+cat.onload = cat.onerror = () => cat.classList.add('ready');
+const whenIdle = window.requestIdleCallback || (f => setTimeout(f, 600));
+if (document.readyState === 'complete') whenIdle(loadCat);
+else addEventListener('load', () => whenIdle(loadCat));
+// The list changes only with the profile or the time of day, so opening it again costs nothing
+let listFor = '';
 function showAttendance() {
+  loadCat();
+  const key = [isoDay(new Date()), minutes(), $('div-select').value, $('group-select').value, studentElectives].join();
+  if (key !== listFor) { fillAttendance(); listFor = key; }
+  $('attendance-modal').classList.add('active');
+  $('attendance-modal').querySelector('.modal-sheet').scrollTop = 0;
+}
+function fillAttendance() {
   const all = termClasses(), started = isoDay(new Date()) >= TERM.start;
   const row = s => `<li style="${tint(s.cell)}"><div><b>${esc(subjectOf(s.cell))}</b><span>Attend at least ${s.attend} of ${s.total}</span><span>${[...s.days].sort().map(d => WEEK[d].slice(0, 3)).join(', ')}${started && s.left ? ` · ${s.left} still to come` : ''}</span></div><p>Can skip<strong>${s.miss}</strong></p></li>`;
   const part = (name, rows) => rows.length ? `<section><h3>${name}</h3><ul>${rows.map(row).join('')}</ul></section>` : '';
-  $('attendance-list').innerHTML = `<h3 class="ask">How many classes can you skip? <picture><source media="(prefers-reduced-motion:reduce)" srcset="scuba-cat-still.webp"><img src="scuba-cat.webp" width="76" height="84" alt="😎"></picture></h3>
-    ${part('Lectures', all.filter(s => !s.cell.isLab))}${part('Labs, each 2-hour lab is one class', all.filter(s => s.cell.isLab))}
+  $('attendance-list').innerHTML = `${part('Lectures', all.filter(s => !s.cell.isLab))}${part('Labs, each 2-hour lab is one class', all.filter(s => s.cell.isLab))}
     <p class="basis">Counted from your timetable and the university calendar, ${shortDate(fromIso(TERM.start))} to ${shortDate(fromIso(TERM.end))}. Holidays, the week of the mid semester exams and minors are not counted. If classes are cancelled, you can skip fewer, so keep one or two spare.</p>`;
-  $('attendance-modal').classList.add('active');
-  $('attendance-modal').querySelector('.modal-sheet').scrollTop = 0;
 }
 $('open-attendance').onclick = showAttendance;
 const closeAttendance = () => $('attendance-modal').classList.remove('active');
