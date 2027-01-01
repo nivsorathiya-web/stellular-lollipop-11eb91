@@ -154,6 +154,17 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .query{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;width:100%;min-height:56px;align-items:center;margin-top:24px;padding:14px 4px 0;border-top:1px solid var(--line);text-align:left;font-size:15px}
 .query span{color:var(--ai-ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
+#open-attendance{font-size:15px;font-weight:700;letter-spacing:-.02em}
+#attendance-list{display:grid;gap:18px}#attendance-list h3{font-size:16px;color:var(--soft);font-weight:600;margin-bottom:8px}#attendance-list ul{list-style:none;padding:0;display:grid;gap:8px}
+#attendance-list li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 16px;border-radius:20px;background:var(--c);color:var(--k)}
+#attendance-list li b{display:block;font-size:17px;line-height:1.25;margin-bottom:3px}#attendance-list li span{display:block;font-size:14px}
+#attendance-list li p{flex:none;text-align:right;font-size:13px;line-height:1.2}#attendance-list strong{display:block;font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.ask{font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--ink);margin:0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ask{text-wrap:balance}.ask img.ready{opacity:1}
+.ask img{flex:none;display:block;opacity:0;transition:opacity .25s;width:76px;height:84px;margin:-6px 8px -6px 0}
+#attendance-list .basis{font-size:14px;color:var(--soft)}
+@media(max-width:400px){.bar{gap:8px}}@media(max-width:374px){.brand span{display:none}}@media(max-width:350px){.bar{gap:5px;padding-inline:12px}.brand h1{font-size:17px}}
+
 /* Sheets */
 .modal-overlay{position:fixed;inset:0;z-index:20;background:#04121ab3;display:none;align-items:flex-end;justify-content:center}
 .modal-overlay.active{display:flex}
@@ -284,6 +295,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
     <svg class="stars" id="sky-stars" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
     <div class="bar">
       <div class="brand"><h1>Timetable</h1><span>CSBS, Semester 6</span></div>
+      <button class="round" id="open-attendance" aria-label="80% attendance: classes you can skip">80%</button>
       <button class="round" id="open-dates" aria-label="Holidays and academic calendar">
         <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
       </button>
@@ -352,6 +364,15 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
       <button class="sheet-close-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="tabs" role="tablist" aria-labelledby="calendar-title"><button role="tab" id="tab-holidays" aria-controls="calendar-list">Holidays</button><button role="tab" id="tab-academic" aria-controls="calendar-list">Academic calendar</button></div>
     <div id="calendar-list" role="tabpanel"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="attendance-modal">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="attendance-title">
+    <div class="sheet-header"><div><h2 id="attendance-title">80% attendance</h2><span>Keep at least 80% in each subject</span></div>
+      <button class="sheet-close-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <h3 class="ask">How many classes can you skip? <img id="skip-cat" width="76" height="84" alt="😎"></h3>
+    <div id="attendance-list"></div>
   </div>
 </div>
 
@@ -580,7 +601,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
                         "12.10 to 1.05": { title: "Artificial Intelligence", code: "24CSB305T", room: "F1-303", prof: "NDM-L", type: "ai" },
                         "1:10 to 2:05": { title: "Lunch Break", type: "lunch" },
                         "2.10 to 3.05": { title: "CDC", code: "CDC", room: "F1-203", prof: "CDCS-L", type: "cdc" },
-                        "4.15 to 5.10": { title: "Information Security Laboratory", code: "24CSB304P", room: "E306", prof: "AZHE-P", type: "is-lab", isLab: true }
+                        "4.15 to 5.10": { title: "Artificial Intelligence Laboratory", code: "24CSB305P", room: "E307", prof: "NDM-P", type: "ai-lab", isLab: true }
                     },
                     "Tuesday": {
                         "08:00 to 08:55": { title: "MINOR", type: "minor" },
@@ -619,7 +640,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
                         "12.10 to 1.05": { title: "Artificial Intelligence", code: "24CSB305T", room: "F1-303", prof: "NDM-L", type: "ai" },
                         "1:10 to 2:05": { title: "Lunch Break", type: "lunch" },
                         "2.10 to 3.05": { title: "CDC", code: "CDC", room: "F1-203", prof: "CDCS-L", type: "cdc" },
-                        "4.15 to 5.10": { title: "Artificial Intelligence Laboratory", code: "24CSB305P", room: "E307", prof: "NDM-P", type: "ai-lab", isLab: true }
+                        "4.15 to 5.10": { title: "Information Security Laboratory", code: "24CSB304P", room: "E306", prof: "AZHE-P", type: "is-lab", isLab: true }
                     },
                     "Tuesday": {
                         "08:00 to 08:55": { title: "MINOR", type: "minor" },
@@ -2227,7 +2248,58 @@ $('open-dates').onclick = () => { $('calendar-modal').classList.add('active'); s
 const closeCalendar = () => $('calendar-modal').classList.remove('active');
 $('calendar-modal').onclick = e => { if (e.target === $('calendar-modal') || e.target.closest('.sheet-close-btn')) closeCalendar(); };
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeCalendar(); closeModal(); closeCreatorQueryModal(); } });
+// 80% attendance: this student's own classes from the first to the last day of term, counted subject by subject.
+// Minors, holidays and the mid semester exam week are left out. A two-hour lab is one class.
+const KEEP = 80;
+function termClasses() {
+  const subjects = new Map(), now = new Date(), today = isoDay(now), last = fromIso(TERM.end);
+  for (let d = fromIso(TERM.start); d <= last; d = addDays(d, 1)) {
+    if (calendarDay(d).off || examWeek(d)) continue;
+    for (const { cell, end } of dayRows(WEEK[d.getDay()])) {
+      if (!cell || cell.type === 'minor') continue;
+      const key = cell.code || cell.title;
+      if (!subjects.has(key)) subjects.set(key, { cell, total: 0, left: 0, days: new Set() });
+      const s = subjects.get(key), date = isoDay(d);
+      s.total++;
+      s.days.add(d.getDay());
+      if (date > today || (date === today && end > minutes())) s.left++;
+    }
+  }
+  return [...subjects.values()].map(s => ({ ...s, attend: Math.ceil(s.total * KEEP / 100), miss: s.total - Math.ceil(s.total * KEEP / 100) }))
+    .sort((a, b) => !!a.cell.isLab - !!b.cell.isLab || subjectOf(a.cell).localeCompare(subjectOf(b.cell)));
+}
+// The cat is fetched once, when the app is open and idle, and the same picture stays in the page.
+// So it is ready before the first opening and never loads or restarts again. It fades in if it is late.
+const cat = $('skip-cat');
+function loadCat() {
+  if (cat.src && !(cat.complete && !cat.naturalWidth)) return; // loaded or on its way; a failed one is tried again
+  cat.src = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'scuba-cat-still.webp' : 'scuba-cat.webp';
+}
+cat.onload = cat.onerror = () => cat.classList.add('ready');
+const whenIdle = window.requestIdleCallback || (f => setTimeout(f, 600));
+if (document.readyState === 'complete') whenIdle(loadCat);
+else addEventListener('load', () => whenIdle(loadCat));
+// The list changes only with the profile or the time of day, so opening it again costs nothing
+let listFor = '';
+function showAttendance() {
+  loadCat();
+  const key = [isoDay(new Date()), minutes(), $('div-select').value, $('group-select').value, studentElectives].join();
+  if (key !== listFor) { fillAttendance(); listFor = key; }
+  $('attendance-modal').classList.add('active');
+  $('attendance-modal').querySelector('.modal-sheet').scrollTop = 0;
+}
+function fillAttendance() {
+  const all = termClasses(), started = isoDay(new Date()) >= TERM.start;
+  const row = s => `<li style="${tint(s.cell)}"><div><b>${esc(subjectOf(s.cell))}</b><span>Attend at least ${s.attend} of ${s.total}</span><span>${[...s.days].sort().map(d => WEEK[d].slice(0, 3)).join(', ')}${started && s.left ? ` · ${s.left} still to come` : ''}</span></div><p>Can skip<strong>${s.miss}</strong></p></li>`;
+  const part = (name, rows) => rows.length ? `<section><h3>${name}</h3><ul>${rows.map(row).join('')}</ul></section>` : '';
+  $('attendance-list').innerHTML = `${part('Lectures', all.filter(s => !s.cell.isLab))}${part('Labs, each 2-hour lab is one class', all.filter(s => s.cell.isLab))}
+    <p class="basis">Counted from your timetable and the university calendar, ${shortDate(fromIso(TERM.start))} to ${shortDate(fromIso(TERM.end))}. Holidays, the week of the mid semester exams and minors are not counted. If classes are cancelled, you can skip fewer, so keep one or two spare.</p>`;
+}
+$('open-attendance').onclick = showAttendance;
+const closeAttendance = () => $('attendance-modal').classList.remove('active');
+$('attendance-modal').onclick = e => { if (e.target === $('attendance-modal') || e.target.closest('.sheet-close-btn')) closeAttendance(); };
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAttendance(); closeCalendar(); closeModal(); closeCreatorQueryModal(); } });
 showWeather();
 }
 </script>
