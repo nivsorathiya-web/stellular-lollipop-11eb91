@@ -1943,8 +1943,28 @@ function dayRows(day) {
       i = j;
     }
   }
-  return rows;
+  return ownBreaks(rows);
 }
+// Only the breaks between this student's own classes, with longer gaps shown as free time
+function ownBreaks(rows) {
+  const classes = rows.filter(r => r.cell), out = [], edge = (r, i) => r.label.split('–')[i].trim();
+  classes.forEach((c, n) => {
+    out.push(c);
+    const next = classes[n + 1];
+    if (!next) return;
+    const breaks = rows.filter(r => r.pause && r.start >= c.end && r.end <= next.start), lunch = breaks.find(r => r.lunch);
+    const stops = lunch ? [c, lunch, next] : [c, next];
+    for (let k = 1; k < stops.length; k++) {
+      const a = stops[k - 1], b = stops[k];
+      if (b.start - a.end >= 45) out.push({ pause: 'Free', free: true, until: edge(b, 0), start: a.end, end: b.start, label: `${edge(a, 1)} – ${edge(b, 0)}` });
+      else out.push(...breaks.filter(r => !r.lunch && r.start >= a.end && r.end <= b.start));
+      if (b === lunch) out.push(lunch);
+    }
+  });
+  return out;
+}
+const subjectOf = c => subjectFullNames[c.title] || c.title;
+const placeOf = c => [c.room && `Room ${c.room}`, profFullNames[c.prof] || c.prof].filter(Boolean).join(' · ');
 
 // The date a day button stands for: this week's, or the coming week's from Saturday on, so Monday is always the next one to plan for
 function dateOf(day) {
@@ -2024,7 +2044,7 @@ renderMobileCards = function () {
     if (r.pause) {
       const el = document.createElement('div');
       el.className = `pause${r.lunch ? ' lunch' : ''}`;
-      el.innerHTML = `<span>${from}</span><span>${r.pause}${r.lunch ? '' : `, ${r.end - r.start} min`}</span>`;
+      el.innerHTML = `<span>${from}</span><span>${r.pause}${r.free ? ` until ${r.until}` : r.lunch ? '' : `, ${r.end - r.start} min`}</span>`;
       return el;
     }
     const c = r.cell, title = subjectFullNames[c.title] || c.title, prof = profFullNames[c.prof] || c.prof || '';
@@ -2142,13 +2162,29 @@ updateLiveClockEngine = function () {
     }
   }
   if (!off) { // after the student's own last class, say when the next one really is
-    const now = new Date(), classes = dayRows(WEEK[now.getDay()]).filter(r => r.cell);
-    if (!classes.length || minutes() >= classes[classes.length - 1].end) {
+    const now = new Date(), rows = dayRows(WEEK[now.getDay()]), classes = rows.filter(r => r.cell), m = minutes();
+    if (!classes.length || m >= classes[classes.length - 1].end) {
       const next = nextClassDay(now), after = calendarDay(addDays(now, 1)).off;
       $('live-next-container').style.display = $('live-progress-container').style.display = 'none';
       put($('now-kicker'), greeting);
       put($('now-title'), classes.length ? 'All classes completed today' : 'No classes today');
       put($('now-sub'), [after && after.kind === 'holiday' && `Tomorrow is a holiday for ${after.title}.`, examWeek(next) ? examWeekLine(now) : next ? `Your next class is ${whenLine(next)}.` : `That was the last day of ${TERM.name} classes. ${examLine(now, 3)}`].filter(Boolean).join(' '));
+    } else {
+      const on = rows.find(r => m >= r.start && m < r.end), next = classes.find(r => r.start > m), starts = next && next.label.split('–')[0].trim();
+      $('live-next-container').style.display = next ? 'flex' : 'none';
+      if (next) {
+        put($('live-next-headline'), `${subjectOf(next.cell)} (${next.label})`);
+        put($('live-next-subtext'), placeOf(next.cell));
+      }
+      if (on && on.cell) put($('now-sub'), [placeOf(on.cell), on.label].filter(Boolean).join(' · '));
+      else if (m < classes[0].start) {
+        put($('now-title'), `${classes.length === 1 ? 'Your class starts' : 'Classes start'} at ${starts}`);
+        put($('now-sub'), `You have ${classes.length} ${classes.length === 1 ? 'class' : 'classes'} today, ending at ${classes[classes.length - 1].label.split('–')[1].trim()}.`);
+      } else if (!on || on.free) {
+        put($('now-kicker'), greeting);
+        put($('now-title'), on ? `Free until ${on.until}` : `Next class at ${starts}`);
+        put($('now-sub'), on ? 'You have no class at this time.' : 'Time to get to your next class.');
+      }
     }
   }
   const stamp = `${new Date().toDateString()} ${minutes()}`;
