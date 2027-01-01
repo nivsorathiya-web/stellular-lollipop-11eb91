@@ -159,6 +159,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 #attendance-list li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 16px;border-radius:20px;background:var(--c);color:var(--k)}
 #attendance-list li b{display:block;font-size:17px;line-height:1.25;margin-bottom:3px}#attendance-list li span{display:block;font-size:14px}
 #attendance-list li p{flex:none;text-align:right;font-size:13px;line-height:1.2}#attendance-list strong{display:block;font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#attendance-list .rule{padding:13px 16px;border-radius:16px;background:var(--field)}
 #attendance-list .basis{font-size:14px;color:var(--soft)}
 @media(max-width:400px){.bar{gap:8px}}@media(max-width:374px){.brand span{display:none}}@media(max-width:350px){.bar{gap:5px;padding-inline:12px}.brand h1{font-size:17px}}
 
@@ -366,7 +367,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 
 <div class="modal-overlay" id="attendance-modal">
   <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="attendance-title">
-    <div class="sheet-header"><div><h2 id="attendance-title">80% attendance</h2><span>Classes you can miss this semester and still have 80% in each subject</span></div>
+    <div class="sheet-header"><div><h2 id="attendance-title">80% attendance</h2><span>Each subject is counted on its own</span></div>
       <button class="sheet-close-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div id="attendance-list"></div>
   </div>
@@ -2265,12 +2266,12 @@ function termClasses() {
     .sort((a, b) => !!a.cell.isLab - !!b.cell.isLab || subjectOf(a.cell).localeCompare(subjectOf(b.cell)));
 }
 function showAttendance() {
-  const all = termClasses(), sum = k => all.reduce((n, s) => n + s[k], 0), started = isoDay(new Date()) >= TERM.start;
+  const all = termClasses(), started = isoDay(new Date()) >= TERM.start;
   const row = s => `<li style="${tint(s.cell)}"><div><b>${esc(subjectOf(s.cell))}</b><span>Attend at least ${s.attend} of ${s.total}</span><span>${[...s.days].sort().map(d => WEEK[d].slice(0, 3)).join(', ')}${started && s.left ? ` · ${s.left} still to come` : ''}</span></div><p>Can miss<strong>${s.miss}</strong></p></li>`;
   const part = (name, rows) => rows.length ? `<section><h3>${name}</h3><ul>${rows.map(row).join('')}</ul></section>` : '';
-  $('attendance-list').innerHTML = `<p>You have <b>${sum('total')} classes</b> from ${shortDate(fromIso(TERM.start))} to ${shortDate(fromIso(TERM.end))}, and need to attend at least <b>${sum('attend')}</b>.</p>
+  $('attendance-list').innerHTML = `<p class="rule"><b>Below ${KEEP}% in a subject, you can't sit that subject's exam.</b> Extra classes in another subject don't make up for it.</p>
     ${part('Lectures', all.filter(s => !s.cell.isLab))}${part('Labs, each 2-hour lab is one class', all.filter(s => s.cell.isLab))}
-    <p class="basis">Counted from your timetable and the university calendar. Holidays, the week of the mid semester exams and minors are not counted. If classes are cancelled, you can miss fewer, so keep one or two spare.</p>`;
+    <p class="basis">Counted from your timetable and the university calendar, ${shortDate(fromIso(TERM.start))} to ${shortDate(fromIso(TERM.end))}. Holidays, the week of the mid semester exams and minors are not counted. If classes are cancelled, you can miss fewer, so keep one or two spare.</p>`;
   $('attendance-modal').classList.add('active');
   $('attendance-modal').querySelector('.modal-sheet').scrollTop = 0;
 }
