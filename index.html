@@ -1950,6 +1950,16 @@ const isNight = () => minutes() < 360 || minutes() >= 1140;
 if (navigator.standalone) document.documentElement.classList.add('ios-app'); // true only in an iPhone or iPad Home Screen app
 // No install strips. The app still holds back Chrome's own install bar.
 checkIOSInstall = checkWebView = () => {};
+// Some names on the college lists start with the surname. These come before the first name, so the greeting skips them.
+const SURNAMES = new Set(`baldaniya bharodiya bhatt bhuva chauhan chavda darji dave dhola dudhatra ghoghari jain ka. kalsariya kapadiya mevada oza pamnani
+  panchani parekh parmar patel pitroda prajapati radadiya ramani rana raval rawal sankla savaliya sevak shah shingadiya sinojiya solanki soneji vaghamshi
+  vaghani vaghasiya vaishnani vanza varmora vekariya vyas`.split(/\s+/));
+const firstWord = getFirstName;
+getFirstName = function (name) {
+  const words = (name || '').trim().split(/\s+/);
+  while (words.length > 1 && SURNAMES.has(words[0].toLowerCase())) words.shift();
+  return firstWord(words[0]);
+};
 const START = SLOTS[0].start, END = SLOTS[SLOTS.length - 1].end;
 
 // A day's rows in order, labs joined across their slots
