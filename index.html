@@ -1921,7 +1921,7 @@ function calendarDay(d) {
   else if (iso > TERM.end) {
     const practical = notes.find(x => x[2] === 'Practical exams');
     off = practical ? { kind: 'exam', label: 'Exams', title: 'Practical exams', text: `They run until ${longDate(fromIso(practical[1]))}. Check your exam timetable for your slot.` }
-      : iso >= TERM.exams && iso < TERM.results ? { kind: 'exam', label: 'Exams', title: 'End semester exams', text: `They ${iso === TERM.exams ? 'start today' : `started on ${longDate(fromIso(TERM.exams))}`}. Check your exam timetable for your papers.` }
+      : iso >= TERM.exams && iso < TERM.results ? { kind: 'exam', label: 'Exams', title: 'End semester exams', text: `They ${iso === TERM.exams && iso === isoDay(new Date()) ? 'start today' : iso === TERM.exams || isoDay(new Date()) < TERM.exams ? `start on ${longDate(fromIso(TERM.exams))}` : `started on ${longDate(fromIso(TERM.exams))}`}. Check your exam timetable for your papers.` }
       : { kind: 'over', label: 'No classes', title: `${TERM.name} classes are over`, text: iso < TERM.exams ? examLine(d, 30) : `The next semester starts on ${longDate(fromIso(TERM.next))}.` };
   } else if (weekend) off = { kind: 'weekend' };
   return { off, holiday, notes };
@@ -2205,6 +2205,10 @@ updateLiveClockEngine = function () {
       else if (m < classes[0].start) {
         put($('now-title'), `${classes.length === 1 ? 'Your class starts' : 'Classes start'} at ${starts}`);
         put($('now-sub'), `You have ${classes.length} ${classes.length === 1 ? 'class' : 'classes'} today, ending at ${classes[classes.length - 1].label.split('–')[1].trim()}.`);
+      } else if (!on && rows.find(r => r.start > m).lunch) { // the few minutes between a class and lunch
+        put($('now-kicker'), greeting);
+        put($('now-title'), 'Time for lunch');
+        put($('now-sub'), `Your next class is at ${starts}.`);
       } else if (!on || on.free) {
         put($('now-kicker'), greeting);
         put($('now-title'), on ? `Free until ${on.until}` : `Next class at ${starts}`);
