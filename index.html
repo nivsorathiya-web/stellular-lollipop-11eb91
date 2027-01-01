@@ -162,6 +162,10 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .ask{font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-.01em;color:var(--ink);margin:0;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ask{text-wrap:balance}.ask img.ready{opacity:1}
 .ask img{flex:none;display:block;opacity:0;transition:opacity .25s;width:76px;height:84px;margin:-6px 8px -6px 0}
+#attendance-list .rules{display:block}
+#attendance-list .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:11px -5px -2px}
+#attendance-list .two>div{padding:11px 12px;border-radius:14px;background:color-mix(in srgb,var(--k) 9%,transparent)}
+#attendance-list .two b{font-size:14px}#attendance-list .two p{text-align:left;margin:6px 0 5px}#attendance-list .two strong{margin-top:1px}
 #attendance-list .basis{font-size:14px;color:var(--soft)}
 @media(max-width:400px){.bar{gap:8px}}@media(max-width:374px){.brand span{display:none}}@media(max-width:350px){.bar{gap:5px;padding-inline:12px}.brand h1{font-size:17px}}
 
@@ -369,7 +373,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 
 <div class="modal-overlay" id="attendance-modal">
   <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="attendance-title">
-    <div class="sheet-header"><div><h2 id="attendance-title">80% attendance</h2><span>Keep at least 80% in each subject</span></div>
+    <div class="sheet-header"><div><h2 id="attendance-title">80% attendance</h2><span>Keep at least 80% in each subject.<br>CDC may need 90%.</span></div>
       <button class="sheet-close-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <h3 class="ask">How many classes can you skip? <img id="skip-cat" width="76" height="84" alt="😎"></h3>
     <div id="attendance-list"></div>
@@ -2251,6 +2255,8 @@ $('calendar-modal').onclick = e => { if (e.target === $('calendar-modal') || e.t
 // 80% attendance: this student's own classes from the first to the last day of term, counted subject by subject.
 // Minors, holidays and the mid semester exam week are left out. A two-hour lab is one class.
 const KEEP = 80;
+const CDC_RULES = [90, KEEP]; // CDC may ask for 90%, so its card shows both
+const need = (total, percent) => Math.ceil(total * percent / 100);
 function termClasses() {
   const subjects = new Map(), now = new Date(), today = isoDay(now), last = fromIso(TERM.end);
   for (let d = fromIso(TERM.start); d <= last; d = addDays(d, 1)) {
@@ -2265,7 +2271,7 @@ function termClasses() {
       if (date > today || (date === today && end > minutes())) s.left++;
     }
   }
-  return [...subjects.values()].map(s => ({ ...s, attend: Math.ceil(s.total * KEEP / 100), miss: s.total - Math.ceil(s.total * KEEP / 100) }))
+  return [...subjects.values()].map(s => ({ ...s, attend: need(s.total, KEEP), miss: s.total - need(s.total, KEEP) }))
     .sort((a, b) => !!a.cell.isLab - !!b.cell.isLab || subjectOf(a.cell).localeCompare(subjectOf(b.cell)));
 }
 // The cat is fetched once, when the app is open and idle, and the same picture stays in the page.
@@ -2290,7 +2296,9 @@ function showAttendance() {
 }
 function fillAttendance() {
   const all = termClasses(), started = isoDay(new Date()) >= TERM.start;
-  const row = s => `<li style="${tint(s.cell)}"><div><b>${esc(subjectOf(s.cell))}</b><span>Attend at least ${s.attend} of ${s.total}</span><span>${[...s.days].sort().map(d => WEEK[d].slice(0, 3)).join(', ')}${started && s.left ? ` · ${s.left} still to come` : ''}</span></div><p>Can skip<strong>${s.miss}</strong></p></li>`;
+  const days = s => `${[...s.days].sort().map(d => WEEK[d].slice(0, 3)).join(', ')}${started && s.left ? ` · ${s.left} still to come` : ''}`;
+  const rule = (s, percent) => `<div><b>${percent}% rule</b><p>Can skip<strong>${s.total - need(s.total, percent)}</strong></p><span>Attend at&nbsp;least&nbsp;${need(s.total, percent)}</span></div>`;
+  const row = s => s.cell.type === 'cdc' ? `<li class="rules" style="${tint(s.cell)}"><div><b>${esc(subjectOf(s.cell))}</b><span>${s.total} classes · ${days(s)}</span></div><div class="two">${CDC_RULES.map(p => rule(s, p)).join('')}</div></li>` : `<li style="${tint(s.cell)}"><div><b>${esc(subjectOf(s.cell))}</b><span>Attend at least ${s.attend} of ${s.total}</span><span>${days(s)}</span></div><p>Can skip<strong>${s.miss}</strong></p></li>`;
   const part = (name, rows) => rows.length ? `<section><h3>${name}</h3><ul>${rows.map(row).join('')}</ul></section>` : '';
   $('attendance-list').innerHTML = `${part('Lectures', all.filter(s => !s.cell.isLab))}${part('Labs, each 2-hour lab is one class', all.filter(s => s.cell.isLab))}
     <p class="basis">Counted from your timetable and the university calendar, ${shortDate(fromIso(TERM.start))} to ${shortDate(fromIso(TERM.end))}. Holidays, the week of the mid semester exams and minors are not counted. If classes are cancelled, you can skip fewer, so keep one or two spare.</p>`;
