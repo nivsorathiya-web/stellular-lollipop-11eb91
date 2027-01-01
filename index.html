@@ -125,6 +125,30 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .saturday div{padding:22px 20px 24px}
 .saturday h3{font-size:28px;line-height:1.08;letter-spacing:-.02em;margin-bottom:10px}
 .saturday p{color:#d3e5e4}.saturday b{color:var(--sun)}
+.day-chip{height:76px;gap:4px;line-height:1.15}.day-chip b{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+.day-chip.active b,.day-chip.is-today b{color:inherit}.day-chip:not(.active) b{color:var(--ink)}
+.day-chip s{width:22px;height:5px;border-radius:3px;background:var(--minor-on)}.day-chip s.exam{background:var(--ai-on)}.day-chip s.over,.day-chip s.new{background:var(--soft)}
+.day-head small{font-size:17px;font-weight:600;letter-spacing:0;color:var(--soft);white-space:nowrap}
+#soon{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin-top:14px;padding:10px 16px 10px 14px;border-radius:18px;background:var(--field);text-align:left;font-size:14px;line-height:1.3;color:var(--soft)}
+#soon svg{width:22px;flex:none;color:var(--ink)}#soon span{flex:1}#soon span b{display:block;color:var(--ink);font-size:15px}
+#soon em{flex:none;font-style:normal;font-weight:600;color:var(--ai-ink)}
+#day-notes{list-style:none;padding:0;margin-top:8px;display:grid;gap:6px}
+#day-notes li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;padding:11px 16px;border-radius:16px;background:var(--cdc);color:var(--cdc-ink);font-size:15px}
+#day-notes li.exam{background:var(--ai);color:var(--ai-ink)}#day-notes li.holiday{background:var(--minor);color:var(--minor-ink)}
+#day-notes span{font-size:14px}
+.offday{background:#0d2a2e;color:#fff;border-radius:24px;overflow:hidden}
+.offday svg{width:100%;height:120px;stroke:none;background:linear-gradient(#b0466a,#ff9a5c)}
+.offday circle{fill:var(--sun)}.offday circle:first-child{opacity:.35}.offday path{fill:#17575a}.offday path:last-child{fill:#0d2a2e}
+.offday.break svg{background:linear-gradient(#1f78c4,#9ad6f2)}.offday.exam svg,.offday.over svg,.offday.new svg{background:linear-gradient(#12264f,#4b6fa8)}
+.offday.exam circle,.offday.over circle,.offday.new circle{fill:#fff3cf}
+.offday div{padding:14px 20px 22px}.offday h3{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin-bottom:8px;text-wrap:balance}.offday p{color:#d3e5e4}
+.offday button{margin-top:16px;min-height:46px;padding:0 18px;border-radius:23px;background:#ffffff24;font-weight:600;font-size:15px}
+#calendar-list{display:grid;gap:22px}#calendar-list h3{font-size:16px;color:var(--soft);font-weight:600;margin-bottom:4px}#calendar-list ul{list-style:none;padding:0}
+#calendar-list li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+#calendar-list time{display:grid;place-content:center;text-align:center;height:48px;border-radius:14px;background:var(--cdc);color:var(--cdc-ink);font-size:18px;font-weight:700;line-height:1.1}
+#calendar-list time:empty{background:none}#calendar-list time small{font-size:12px;font-weight:600}
+#calendar-list .exam time{background:var(--ai);color:var(--ai-ink)}#calendar-list .holiday time{background:var(--minor);color:var(--minor-ink)}
+#calendar-list b{display:block;line-height:1.3}#calendar-list span{font-size:14px;color:var(--soft)}
 .query{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;width:100%;min-height:56px;align-items:center;margin-top:24px;padding:14px 4px 0;border-top:1px solid var(--line);text-align:left;font-size:15px}
 .query span{color:var(--ai-ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
@@ -301,6 +325,8 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
       <span id="day-span"></span>
     </div>
     <p class="mine"><b><span id="badge-div"></span>, <span id="badge-group"></span></b><span id="badge-elective"></span></p>
+    <button id="soon" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Coming up<b id="soon-text"></b></span><em>All dates</em></button>
+    <ul id="day-notes" hidden></ul>
     <div id="mobile-cards-view"></div>
     <button class="query" onclick="openCreatorQueryModal()"><b>Spotted a wrong slot?</b><span>Got a query? DM me</span></button>
   </main>
@@ -311,6 +337,14 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
     <div class="sheet-header"><div><h2 id="modal-title"></h2><span id="modal-code"></span></div>
       <button class="sheet-close-btn" aria-label="Close" onclick="closeModal()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div id="modal-details-grid"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="calendar-modal">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="calendar-title">
+    <div class="sheet-header"><div><h2 id="calendar-title">Holidays and dates</h2><span>From the university's calendar. Dates can change.</span></div>
+      <button class="sheet-close-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="calendar-list"></div>
   </div>
 </div>
 
@@ -1778,6 +1812,90 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 
     </script>
 <script>
+// University dates, used by every branch. Sources: PDEU "List of General Holidays" for 2027 (dated 22.12.2026)
+// and "Academic Calendar: 2026-27", even semester. Dates are year-month-day. For a new semester, change TERM and DATES.
+const TERM = { name: 'Semester 6', start: '2027-01-04', end: '2027-04-23', exams: '2027-05-03', results: '2027-05-21', next: '2027-07-19' };
+const HOLIDAYS = {
+  '2027-01-14': 'Makar Sankranti', '2027-01-26': 'Republic Day', '2027-03-10': 'Ramjan Eid', '2027-03-23': 'Holi 2nd day, Dhuleti',
+  '2027-03-26': 'Good Friday', '2027-04-14': 'Dr. Babasaheb Ambedkar Jayanti', '2027-04-15': 'Shree Ram Navmi', '2027-04-19': 'Mahavir Jayanti',
+  '2027-05-17': 'Bakri Eid', '2027-05-20': 'Buddha Purnima', '2027-08-17': 'Rakshabandhan', '2027-08-25': 'Janmashtami', '2027-10-29': 'Diwali',
+  // These fall on a Saturday or Sunday
+  '2027-03-06': 'Maha Shivratri', '2027-08-15': 'Independence Day and Id-e-Milad', '2027-10-02': 'Mahatma Gandhi Jayanti', '2027-10-10': 'Dussehra (Vijaya Dashmi)',
+  '2027-10-30': 'Vikram Samvat New Year', '2027-10-31': 'Bhai Bij', '2027-11-14': 'Guru Nanak Jayanti', '2027-12-25': 'Christmas',
+};
+const BREAKS = [['2026-12-28', '2027-01-01', 'Winter break'], ['2027-05-31', '2027-07-09', 'Summer vacation']];
+// First day, last day, name, kind. "from" marks dates the calendar gives as "onwards": it names no last day, so the app shows them for that week.
+const DATES = [
+  ['2027-01-04', '2027-01-04', 'Semester 6 classes start', 'event'],
+  ['2027-01-29', '2027-01-29', 'Attendance Review 1', 'event'],
+  ['2027-02-01', '2027-02-05', 'Internal Assessment 1', 'exam'],
+  ['2027-02-01', '2027-02-05', 'CP / MP Review 1', 'exam'],
+  ['2027-02-01', '2027-02-05', 'Student Mentoring Week 1', 'event'],
+  ['2027-02-06', '2027-02-06', 'Parents-Teachers Meeting', 'event'],
+  ['2027-02-09', '2027-02-14', 'Energy Cup, the sports fest', 'event'],
+  ['2027-02-26', '2027-02-26', 'Attendance Review 2', 'event'],
+  ['2027-03-01', '2027-03-05', 'Mid semester exams', 'exam', 'from'],
+  ['2027-03-19', '2027-03-19', 'Last date to see mid semester answer books', 'event'],
+  ['2027-03-26', '2027-03-26', 'Mid semester results', 'event'],
+  ['2027-03-26', '2027-03-28', 'Flare, the social and cultural fest', 'event'],
+  ['2027-04-02', '2027-04-02', 'Attendance Review 3', 'event'],
+  ['2027-04-05', '2027-04-09', 'Internal Assessment 2', 'exam'],
+  ['2027-04-05', '2027-04-09', 'CP / MP Review 2', 'exam'],
+  ['2027-04-05', '2027-04-09', 'Student Mentoring Week 2', 'event'],
+  ['2027-04-12', '2027-04-16', '360 Degree Feedback', 'event'],
+  ['2027-04-16', '2027-04-16', 'Attendance Review 4 and provisional detention list', 'event'],
+  ['2027-04-17', '2027-04-17', 'Alumni Day', 'event'],
+  ['2027-04-23', '2027-04-23', 'Classes end', 'event'],
+  ['2027-04-23', '2027-04-23', 'Detention list and hall tickets', 'event'],
+  ['2027-04-26', '2027-04-30', 'Practical exams', 'exam'],
+  ['2027-04-26', '2027-04-30', 'Student Satisfaction Survey', 'event'],
+  ['2027-05-03', '2027-05-07', 'End semester exams', 'exam', 'from'],
+  ['2027-05-12', '2027-05-19', 'CP / MP Final Review', 'exam'],
+  ['2027-05-21', '2027-05-21', 'Last date to see end semester answer books', 'event'],
+  ['2027-05-28', '2027-05-28', 'End semester results', 'event'],
+  ['2027-07-12', '2027-07-12', 'Registration for the next semester', 'event'],
+  ['2027-07-19', '2027-07-19', 'Next semester classes start', 'event'],
+];
+// Dates the calendar gives only as months
+const MONTH_DATES = [['2027-02', 'February', 'Expert Lecture 3'], ['2027-05', 'May to July', 'Summer internship']];
+
+const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
+const longDate = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+const shortDate = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const weekdayOf = d => d.toLocaleDateString('en-GB', { weekday: 'long' });
+function dateRange([from, to, , , open]) {
+  const a = fromIso(from), b = fromIso(to);
+  return open ? `From ${shortDate(a)}` : from === to ? shortDate(a) : a.getMonth() === b.getMonth() ? `${a.getDate()} to ${shortDate(b)}` : `${shortDate(a)} to ${shortDate(b)}`;
+}
+
+// What the university calendar says about a day: why there are no classes (off), and anything else on that day (notes)
+function calendarDay(d) {
+  const iso = isoDay(d), weekend = d.getDay() === 0 || d.getDay() === 6, holiday = HOLIDAYS[iso];
+  const pause = BREAKS.find(b => iso >= b[0] && iso <= b[1]), notes = DATES.filter(x => iso >= x[0] && iso <= x[1]);
+  let off = null;
+  if (holiday && !weekend) off = { kind: 'holiday', label: 'Holiday', title: holiday, text: 'The university is closed.' };
+  else if (pause) off = { kind: 'break', label: 'Break', title: pause[2], text: iso === pause[1] ? '' : `The break runs until ${longDate(fromIso(pause[1]))}.` };
+  else if (iso < TERM.start) off = weekend ? { kind: 'weekend' } : { kind: 'over', label: 'No classes', title: 'Classes have not started', text: '' };
+  else if (iso >= TERM.next) off = { kind: 'new', label: `After ${TERM.name}`, title: 'A new semester has started', text: `This timetable is for ${TERM.name}.` };
+  else if (iso > TERM.end) {
+    const practical = notes.find(x => x[2] === 'Practical exams');
+    off = practical ? { kind: 'exam', label: 'Exams', title: 'Practical exams', text: `They run until ${longDate(fromIso(practical[1]))}. Check your exam timetable for your slot.` }
+      : iso >= TERM.exams && iso < TERM.results ? { kind: 'exam', label: 'Exams', title: 'End semester exams', text: `They ${iso === TERM.exams ? 'start today' : `started on ${longDate(fromIso(TERM.exams))}`}. Check your exam timetable for your papers.` }
+      : { kind: 'over', label: 'No classes', title: `${TERM.name} classes are over`, text: iso < TERM.exams ? `End semester exams start on ${longDate(fromIso(TERM.exams))}.` : `The next semester starts on ${longDate(fromIso(TERM.next))}.` };
+  } else if (weekend) off = { kind: 'weekend' };
+  return { off, holiday, notes };
+}
+
+// Every dated entry that has not finished, in date order
+function calendarList(today) {
+  const iso = isoDay(today);
+  return [...Object.entries(HOLIDAYS).map(([d, name]) => [d, d, name, 'holiday']), ...BREAKS.map(b => [...b, 'holiday']), ...DATES]
+    .filter(x => x[1] >= iso).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+}
+</script>
+<script>
 // The look only. Class data, electives, sign-in and the "what's on now" rules stay in the app script above.
 {
 const $ = id => document.getElementById(id);
@@ -1814,32 +1932,74 @@ function dayRows(day) {
   return rows;
 }
 
-// Day buttons, each with one dot per class
-$('day-nav-bar').innerHTML = DAYS.map(d => `<button class="day-chip" id="chip-${d}" aria-label="${d}">${d.slice(0, 3)}<i></i></button>`).join('');
+// The date a day button stands for: this week's, or the coming week's from Saturday on, so Monday is always the next one to plan for
+function dateOf(day) {
+  const now = new Date(), w = now.getDay(), i = WEEK.indexOf(day);
+  return addDays(now, w === 6 ? (i === 6 ? 0 : i + 1) : i - w);
+}
+// The next day after d on which this student has classes
+function nextClassDay(d) {
+  for (let n = 1; n < 30; n++) {
+    const x = addDays(d, n);
+    if (!calendarDay(x).off && dayRows(WEEK[x.getDay()]).some(r => r.cell)) return x;
+  }
+  return null;
+}
+const backLine = d => { const x = nextClassDay(d); return x ? `${isoDay(x) === TERM.start ? 'Classes start' : 'Classes are back'} on ${weekdayOf(x)}, ${longDate(x)}.` : ''; };
+const noteRow = x => {
+  const [from, , name, type, open] = x;
+  return `<li class="${type}"><b>${esc(name)}</b><span>${dateRange(x)}${open && from <= isoDay(new Date()) ? '. Check your exam timetable' : ''}</span></li>`;
+};
+let usualFor = ''; // the day off whose usual classes the student asked to see
+
+// Day buttons, each with its date and one dot per class, or a bar on a day off
+$('day-nav-bar').innerHTML = DAYS.map(d => `<button class="day-chip" id="chip-${d}" aria-label="${d}">${d.slice(0, 3)}<b></b><i></i></button>`).join('');
 for (const d of DAYS) {
   $(`chip-${d}`).onclick = () => selectDay(d);
   $(`chip-${d}`).scrollIntoView = () => {}; // all six fit, and scrolling to one would move the page
 }
 
 renderMobileCards = function () {
-  const now = minutes(), today = WEEK[new Date().getDay()] === currentDay;
+  const date = dateOf(currentDay), { off, holiday, notes } = calendarDay(date), shut = off && off.kind !== 'weekend';
+  const now = minutes(), today = !off && WEEK[new Date().getDay()] === currentDay;
   const rows = dayRows(currentDay), classes = rows.filter(r => r.cell);
   for (const d of DAYS) {
     $(`chip-${d}`).setAttribute('aria-pressed', d === currentDay);
-    $(`chip-${d}`).lastChild.innerHTML = dayRows(d).filter(r => r.cell).map(r => `<u style="--c:var(--${kind(r.cell)}-on,var(--cdc-on))"></u>`).join('');
+    const on = dateOf(d), info = calendarDay(on), free = info.off && info.off.kind !== 'weekend', bar = info.holiday ? 'holiday' : free && info.off.kind;
+    put($(`chip-${d}`).children[0], String(on.getDate()));
+    $(`chip-${d}`).setAttribute('aria-label', `${d}, ${longDate(on)}${info.holiday ? `, ${info.holiday}` : free ? `, ${info.off.title}` : ''}`);
+    $(`chip-${d}`).lastChild.innerHTML = bar ? `<s class="${bar}"></s>` : dayRows(d).filter(r => r.cell).map(r => `<u style="--c:var(--${kind(r.cell)}-on,var(--cdc-on))"></u>`).join('');
   }
-  put($('day-title'), currentDay);
+  $('day-title').innerHTML = `${currentDay} <small>${shortDate(date)}</small>`;
   const edge = (r, i) => r.label.split('–')[i].trim();
-  put($('day-span'), classes.length ? `${classes.length} ${classes.length === 1 ? 'class' : 'classes'}, ${edge(classes[0], 0)} to ${edge(classes[classes.length - 1], 1)}` : 'No classes');
+  put($('day-span'), shut ? off.label : classes.length ? `${classes.length} ${classes.length === 1 ? 'class' : 'classes'}, ${edge(classes[0], 0)} to ${edge(classes[classes.length - 1], 1)}` : 'No classes');
+
+  // What else is on that day, and the next date to know about
+  const items = [...(holiday && !(off && off.kind === 'holiday') ? [[isoDay(date), isoDay(date), holiday, 'holiday']] : []), ...notes.filter(x => !off || x[2] !== off.title)];
+  $('day-notes').innerHTML = items.map(noteRow).join('');
+  $('day-notes').hidden = !items.length;
+  const soon = calendarList(new Date()).find(x => x[0] > isoDay(new Date()));
+  $('soon').hidden = !soon;
+  if (soon) put($('soon-text'), `${soon[2]}, ${fromIso(soon[0]).toLocaleDateString('en-GB', { weekday: 'short' })} ${shortDate(fromIso(soon[0]))}`);
 
   const box = $('mobile-cards-view');
   if (currentDay === 'Saturday') {
     const name = loggedInStudent ? getFirstName(loggedInStudent.name) : 'Jordan';
+    const next = nextClassDay(date), bell = next && (next.getDay() === 1 ? 'Monday at 8:00 AM sharp' : `${weekdayOf(next)}, ${longDate(next)}`);
     box.innerHTML = `<article class="saturday"><img src="${SATURDAY_PHOTO}" alt="Market closed for the weekend"><div><h3>Stratton Oakmont: market closed</h3>
-      <p>"Listen up, <b>${esc(name)}</b>! The trading floor is officially locked down for the weekend. Put down the notebooks, pop the champagne, and don't spend all your fun coupons! Zero lectures on Saturday &amp; Sunday. We ring the opening bell on <b>Monday at 8:00 AM sharp</b>. Now go celebrate!"</p></div></article>`;
+      <p>"Listen up, <b>${esc(name)}</b>! The trading floor is officially locked down for the weekend. Put down the notebooks, pop the champagne, and don't spend all your fun coupons! Zero lectures on Saturday &amp; Sunday. ${bell ? `We ring the opening bell on <b>${bell}</b>. ` : ''}Now go celebrate!"</p></div></article>`;
     return;
   }
-  box.replaceChildren(...rows.map(r => {
+  const open = usualFor === isoDay(date);
+  box.replaceChildren();
+  if (shut) {
+    box.innerHTML = `<article class="offday ${off.kind}"><svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="312" cy="62" r="44"/><circle cx="312" cy="62" r="27"/><path d="M0 88C60 58 120 60 190 82s140 14 210-14v56H0Z"/><path d="M0 104c80-22 150 6 230-4s120-14 170-6v30H0Z"/></svg>
+      <div><h3>${esc(off.title)}</h3><p>${esc([off.text, backLine(date)].filter(Boolean).join(' '))}</p>${classes.length ? `<button aria-expanded="${open}">${open ? 'Hide' : 'Show'} the usual ${currentDay} classes</button>` : ''}</div></article>`;
+    const button = box.querySelector('button');
+    if (button) button.onclick = () => { usualFor = open ? '' : isoDay(date); renderMobileCards(); };
+    if (!open) return;
+  }
+  box.append(...rows.map(r => {
     const [from, to] = r.label.split('–').map(t => t.trim().replace(/ [AP]M/, ''));
     if (r.pause) {
       const el = document.createElement('div');
@@ -1909,7 +2069,7 @@ function drawSky() {
   $('sky-stars').innerHTML = night
     ? Array.from({ length: 60 }, (_, i) => (i * 97.3) % 400 > 105 && (i * 97.3) % 400 < 295 && (i * 53.7) % 190 > 70 ? '' /* clear of the clock */ : `<circle cx="${(i * 97.3) % 400}" cy="${(i * 53.7) % 190}" r="${i % 7 ? .8 : 1.5}" opacity="${.45 + (i % 5) / 9}"/>`).join('')
     : (dull ? cloud(18, 62, 1.1) + cloud(300, 84, 1) : '') + (wet ? Array.from({ length: 26 }, (_, i) => `<path d="M${(i * 71) % 400} ${70 + (i * 47) % 130}l-5 15" stroke="#fff" stroke-width="1.4" opacity=".55"/>`).join('') : '');
-  const today = WEEK[new Date().getDay()], rows = DAYS.includes(today) ? dayRows(today).filter(r => r.cell) : [];
+  const today = WEEK[new Date().getDay()], rows = DAYS.includes(today) && !calendarDay(new Date()).off ? dayRows(today).filter(r => r.cell) : [];
   let g = `<path d="${arc(START, END)}" fill="none" stroke="#fff" stroke-width="3" opacity=".4"/>`;
   for (const r of rows) g += `<path d="${arc(r.start + 4, r.end - 4)}" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" opacity="${m >= r.end ? .5 : 1}"/>`;
   if (m >= START && m <= END) {
@@ -1945,6 +2105,18 @@ updateLiveClockEngine = function () {
   put($('now-kicker'), split && split[1] === 'NOW' ? 'Happening now' : greeting);
   put($('now-title'), sentenceCase(split ? split[2] : plain, split && split[1] === 'NOW'));
   put($('now-sub'), $('live-subtext').textContent);
+  const { off, holiday } = calendarDay(new Date());
+  if (off) { // a day off replaces the class status
+    $('live-next-container').style.display = $('live-progress-container').style.display = 'none';
+    if (off.kind === 'weekend') {
+      const back = backLine(new Date());
+      put($('now-sub'), `${holiday ? `It's ${holiday}. ` : ''}No lectures today. ${back}`.trim());
+    } else {
+      put($('now-kicker'), off.kind === 'holiday' ? 'Holiday today' : greeting);
+      put($('now-title'), off.title);
+      put($('now-sub'), [holiday && off.kind !== 'holiday' && `It's ${holiday}.`, off.kind !== 'new' && 'No classes today.', off.text, backLine(new Date())].filter(Boolean).join(' '));
+    }
+  }
   const stamp = `${new Date().toDateString()} ${minutes()}`;
   const date = new Date().toDateString();
   if (date !== lastDate) { // left open overnight: move to the new day
@@ -1963,7 +2135,24 @@ const baseUI = updateAppUI;
 updateAppUI = function () { baseUI(); drawSky(); };
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { updateLiveClockEngine(); fetchCampusWeather(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeCreatorQueryModal(); } });
+// The full list of holidays, exams and other dates still to come
+$('soon').onclick = () => {
+  const groups = new Map(), month = d => d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const today = new Date(), at = iso => fromIso(iso < isoDay(today) ? isoDay(today) : iso);
+  const add = (d, row) => groups.set(month(d), (groups.get(month(d)) || '') + row);
+  for (const x of calendarList(today)) {
+    const a = fromIso(x[0]);
+    add(at(x[0]), `<li class="${x[3]}"><time>${a.getDate()}<small>${a.toLocaleDateString('en-GB', { weekday: 'short' })}</small></time><div><b>${esc(x[2])}</b>${x[0] !== x[1] ? `<span>${dateRange(x)}</span>` : ''}</div></li>`);
+  }
+  for (const [m, when, name] of MONTH_DATES) if (groups.has(month(fromIso(`${m}-01`)))) add(fromIso(`${m}-01`), `<li class="event"><time></time><div><b>${esc(name)}</b><span>${when}, date not given yet</span></div></li>`);
+  $('calendar-list').innerHTML = [...groups].map(([name, rows]) => `<section><h3>${name}</h3><ul>${rows}</ul></section>`).join('');
+  $('calendar-modal').classList.add('active');
+  $('calendar-modal').querySelector('.modal-sheet').scrollTop = 0;
+};
+const closeCalendar = () => $('calendar-modal').classList.remove('active');
+$('calendar-modal').onclick = e => { if (e.target === $('calendar-modal') || e.target.closest('.sheet-close-btn')) closeCalendar(); };
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeCalendar(); closeModal(); closeCreatorQueryModal(); } });
 showWeather();
 }
 </script>
