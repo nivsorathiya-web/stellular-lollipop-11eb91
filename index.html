@@ -1878,20 +1878,26 @@ function dateRange([from, to, , , open]) {
   return open ? `From ${shortDate(a)}` : from === to ? shortDate(a) : a.getMonth() === b.getMonth() ? `${a.getDate()} to ${shortDate(b)}` : `${shortDate(a)} to ${shortDate(b)}`;
 }
 
+// The next exams starting within some days of d, as a sentence
+function examLine(d, days) {
+  const x = DATES.find(x => x[2].endsWith('exams') && x[0] > isoDay(d) && x[0] <= isoDay(addDays(d, days)));
+  return x ? `${x[2]} start on ${weekdayOf(fromIso(x[0]))}, ${longDate(fromIso(x[0]))}.` : '';
+}
+
 // What the university calendar says about a day: why there are no classes (off), and anything else on that day (notes)
 function calendarDay(d) {
   const iso = isoDay(d), weekend = d.getDay() === 0 || d.getDay() === 6, holiday = HOLIDAYS[iso];
   const pause = BREAKS.find(b => iso >= b[0] && iso <= b[1]), notes = DATES.filter(x => iso >= x[0] && iso <= x[1]);
   let off = null;
   if (holiday && !weekend) off = { kind: 'holiday', label: 'Holiday', title: holiday, text: 'The university is closed.' };
-  else if (pause) off = { kind: 'break', label: 'Break', title: pause[2], text: iso === pause[1] ? '' : `The break runs until ${longDate(fromIso(pause[1]))}.` };
+  else if (pause) off = { kind: 'break', label: 'Break', title: pause[2], text: [iso === pause[1] ? '' : `The break runs until ${longDate(fromIso(pause[1]))}.`, iso > TERM.end ? `The next semester starts on ${longDate(fromIso(TERM.next))}.` : ''].filter(Boolean).join(' ') };
   else if (iso < TERM.start) off = weekend ? { kind: 'weekend' } : { kind: 'over', label: 'No classes', title: 'Classes have not started', text: '' };
   else if (iso >= TERM.next) off = { kind: 'new', label: `After ${TERM.name}`, title: 'A new semester has started', text: `This timetable is for ${TERM.name}.` };
   else if (iso > TERM.end) {
     const practical = notes.find(x => x[2] === 'Practical exams');
     off = practical ? { kind: 'exam', label: 'Exams', title: 'Practical exams', text: `They run until ${longDate(fromIso(practical[1]))}. Check your exam timetable for your slot.` }
       : iso >= TERM.exams && iso < TERM.results ? { kind: 'exam', label: 'Exams', title: 'End semester exams', text: `They ${iso === TERM.exams ? 'start today' : `started on ${longDate(fromIso(TERM.exams))}`}. Check your exam timetable for your papers.` }
-      : { kind: 'over', label: 'No classes', title: `${TERM.name} classes are over`, text: iso < TERM.exams ? `End semester exams start on ${longDate(fromIso(TERM.exams))}.` : `The next semester starts on ${longDate(fromIso(TERM.next))}.` };
+      : { kind: 'over', label: 'No classes', title: `${TERM.name} classes are over`, text: iso < TERM.exams ? examLine(d, 30) : `The next semester starts on ${longDate(fromIso(TERM.next))}.` };
   } else if (weekend) off = { kind: 'weekend' };
   return { off, holiday, notes };
 }
@@ -1953,7 +1959,13 @@ function nextClassDay(d) {
   }
   return null;
 }
-const backLine = d => { const x = nextClassDay(d); return x ? `${isoDay(x) === TERM.start ? 'Classes start' : 'Classes are back'} on ${weekdayOf(x)}, ${longDate(x)}.` : ''; };
+const firstTime = x => dayRows(WEEK[x.getDay()]).find(r => r.cell).label.split('–')[0].trim();
+const isTomorrow = x => isoDay(x) === isoDay(addDays(new Date(), 1));
+const whenLine = x => `${isTomorrow(x) ? 'tomorrow' : `on ${weekdayOf(x)}, ${longDate(x)}`} at ${firstTime(x)}`;
+// In an exam week the usual classes may not run, so those lines point to the exam timetable and not to a class
+const examWeek = x => !!x && calendarDay(x).notes.some(n => n[4]);
+const examWeekLine = d => `${examLine(d, 3) || 'Mid semester exams are on.'} Check your exam timetable.`;
+const backLine = d => { const x = nextClassDay(d); return x ? `${isoDay(x) === TERM.start ? 'Classes start' : 'Classes are back'} ${whenLine(x)}.` : ''; };
 const noteRow = x => {
   const [, , name, type] = x;
   return `<li class="${type}"><b>${esc(name)}</b><span>${dateRange(x)}</span></li>`;
@@ -1990,11 +2002,12 @@ renderMobileCards = function () {
   put($('notes-title'), `Academic calendar, ${shortDate(date)}`);
 
   const box = $('mobile-cards-view');
-  if (currentDay === 'Saturday') {
+  if (currentDay === 'Saturday' && !shut) {
     const name = loggedInStudent ? getFirstName(loggedInStudent.name) : 'Jordan';
-    const next = nextClassDay(date), bell = next && (next.getDay() === 1 ? 'Monday at 8:00 AM sharp' : `${weekdayOf(next)}, ${longDate(next)}`);
+    const next = nextClassDay(date), exams = examLine(date, 3);
+    const bell = next && !examWeek(next) && `${isoDay(next) === isoDay(addDays(date, 2)) ? 'Monday' : `${weekdayOf(next)}, ${longDate(next)}`} at ${firstTime(next)} sharp`;
     box.innerHTML = `<article class="saturday"><img src="${SATURDAY_PHOTO}" alt="Market closed for the weekend"><div><h3>Stratton Oakmont: market closed</h3>
-      <p>"Listen up, <b>${esc(name)}</b>! The trading floor is officially locked down for the weekend. Put down the notebooks, pop the champagne, and don't spend all your fun coupons! Zero lectures on Saturday &amp; Sunday. ${bell ? `We ring the opening bell on <b>${bell}</b>. ` : ''}Now go celebrate!"</p></div></article>`;
+      <p>"Listen up, <b>${esc(name)}</b>! The trading floor is officially locked down for the weekend. ${exams ? `But keep the notebooks close: ${exams}` : "Put down the notebooks, pop the champagne, and don't spend all your fun coupons!"} Zero lectures on Saturday &amp; Sunday. ${bell ? `We ring the opening bell on <b>${bell}</b>. ` : ''}${exams ? 'Good luck!' : 'Now go celebrate!'}"</p></div></article>`;
     return;
   }
   const open = usualFor === isoDay(date);
@@ -2120,12 +2133,22 @@ updateLiveClockEngine = function () {
   if (off) { // a day off replaces the class status
     $('live-next-container').style.display = $('live-progress-container').style.display = 'none';
     if (off.kind === 'weekend') {
-      const back = backLine(new Date());
+      const now = new Date(), back = examWeek(nextClassDay(now)) ? examWeekLine(now) : backLine(now);
       put($('now-sub'), `${holiday ? `It's ${holiday}. ` : ''}No lectures today. ${back}`.trim());
     } else {
       put($('now-kicker'), off.kind === 'holiday' ? 'Holiday today' : greeting);
       put($('now-title'), off.title);
       put($('now-sub'), [holiday && off.kind !== 'holiday' && `It's ${holiday}.`, off.kind !== 'new' && 'No classes today.', off.text, backLine(new Date())].filter(Boolean).join(' '));
+    }
+  }
+  if (!off) { // after the student's own last class, say when the next one really is
+    const now = new Date(), classes = dayRows(WEEK[now.getDay()]).filter(r => r.cell);
+    if (!classes.length || minutes() >= classes[classes.length - 1].end) {
+      const next = nextClassDay(now), after = calendarDay(addDays(now, 1)).off;
+      $('live-next-container').style.display = $('live-progress-container').style.display = 'none';
+      put($('now-kicker'), greeting);
+      put($('now-title'), classes.length ? 'All classes completed today' : 'No classes today');
+      put($('now-sub'), [after && after.kind === 'holiday' && `Tomorrow is a holiday for ${after.title}.`, examWeek(next) ? examWeekLine(now) : next ? `Your next class is ${whenLine(next)}.` : `That was the last day of ${TERM.name} classes. ${examLine(now, 3)}`].filter(Boolean).join(' '));
     }
   }
   const stamp = `${new Date().toDateString()} ${minutes()}`;
